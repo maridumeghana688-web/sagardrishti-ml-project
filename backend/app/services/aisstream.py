@@ -205,7 +205,14 @@ class AisStreamService:
         if not self._ports:
             import pandas as pd
             from pathlib import Path
-            df = pd.read_parquet(Path(__file__).resolve().parents[3] / "data" / "reference" / "india_ports.parquet")
+            here = Path(__file__).resolve()
+            # Local repo: backend/app/services/aisstream.py -> parents[3]
+            # Docker image: /code/app/services/aisstream.py -> parents[2]
+            root = next(
+                (here.parents[i] for i in (3, 2) if len(here.parents) > i and (here.parents[i] / "data").exists()),
+                here.parents[3],
+            )
+            df = pd.read_parquet(root / "data" / "reference" / "india_ports.parquet")
             self._ports = [{"port_id": int(r.port_id), "port_name": str(r.port_name),
                             "latitude": float(r.latitude), "longitude": float(r.longitude)} for r in df.itertuples()]
         return self._ports
