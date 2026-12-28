@@ -12,6 +12,9 @@ RUN npm run build
 
 FROM nginx:1.27-alpine AS runtime
 ENV PORT=80
+ENV API_UPSTREAM=https://sagardrishti-api-production.up.railway.app
+ENV API_HOST=sagardrishti-api-production.up.railway.app
+ENV NGINX_ENVSUBST_FILTER="^(PORT|API_UPSTREAM|API_HOST)$"
 COPY nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 80
