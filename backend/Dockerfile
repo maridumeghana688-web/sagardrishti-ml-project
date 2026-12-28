@@ -1,4 +1,5 @@
 # Backend service — production-ready slim image with geospatial system libs.
+# Build context: repository root (.) so runtime data/model/report artifacts are bundled.
 FROM python:3.11-slim AS base
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -14,10 +15,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 WORKDIR /code
 
-COPY requirements.txt .
+COPY backend/requirements.txt ./requirements.txt
 RUN pip install --upgrade pip && pip install -r requirements.txt
 
-COPY app ./app
+COPY backend/app ./app
+COPY data/reference/india_ports.parquet ./data/reference/india_ports.parquet
+COPY data/ml/daily/sagardrishti_daily_master_training_final.parquet ./data/ml/daily/sagardrishti_daily_master_training_final.parquet
+COPY data/ml/daily/daily_final_feature_set.json ./data/ml/daily/daily_final_feature_set.json
+COPY data/predictions/daily_predictions.parquet ./data/predictions/daily_predictions.parquet
+COPY models/daily_model_registry.json ./models/daily_model_registry.json
+COPY reports/daily_feature_importance/global_importance.json ./reports/daily_feature_importance/global_importance.json
 
 EXPOSE 8000
 

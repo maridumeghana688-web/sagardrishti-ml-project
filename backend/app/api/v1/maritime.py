@@ -15,7 +15,17 @@ from fastapi import APIRouter, HTTPException, Query
 
 router = APIRouter(tags=["maritime"])
 
-ROOT = Path(__file__).resolve().parents[4]
+def _resolve_root() -> Path:
+    here = Path(__file__).resolve()
+    # Local repo: backend/app/api/v1/maritime.py -> parents[4]
+    # Docker image: /code/app/api/v1/maritime.py -> parents[3]
+    for idx in (4, 3):
+        if len(here.parents) > idx and (here.parents[idx] / "data").exists():
+            return here.parents[idx]
+    return here.parents[4]
+
+
+ROOT = _resolve_root()
 DATA = ROOT / "data"
 MODELS = ROOT / "models"
 
@@ -49,8 +59,23 @@ def _models() -> dict:
 @lru_cache(maxsize=1)
 def _model_meta() -> dict:
     out = {}
+    registry = None
     for k, d in (("traffic", "traffic_model"), ("congestion", "congestion_model")):
-        out[k] = json.load(open(MODELS / "daily" / d / "model_metadata.json"))
+        meta_path = MODELS / "daily" / d / "model_metadata.json"
+        if meta_path.exists():
+            with open(meta_path, encoding="utf-8") as f:
+                out[k] = json.load(f)
+        else:
+            if registry is None:
+                with open(MODELS / "daily_model_registry.json", encoding="utf-8") as f:
+                    registry = json.load(f).get("models", [])
+            target_dir = f"models/daily/{d}"
+            match = next((m for m in registry if m.get("artifact_dir") == target_dir), {})
+            out[k] = {
+                "model_name": match.get("model_name", f"daily_{k}_model_v1"),
+                "target": match.get("target"),
+                "metrics": {mk: match.get(mk) for mk in ("MAE", "RMSE", "R2", "sigma_val") if mk in match},
+            }
     return out
 
 
