@@ -4,6 +4,8 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1.router import router as v1_router
 from app.core.config import get_settings
+from app.db.session import engine
+from app.models import User
 
 settings = get_settings()
 
@@ -23,6 +25,11 @@ app.add_middleware(
 )
 
 app.include_router(v1_router, prefix=settings.API_V1_PREFIX)
+
+
+@app.on_event("startup")
+def _initialize_database() -> None:
+    User.metadata.create_all(bind=engine)
 
 
 @app.on_event("startup")

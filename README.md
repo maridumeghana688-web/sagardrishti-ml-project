@@ -216,17 +216,28 @@ Base prefix `/api/v1` (all verified in `backend/app/api/v1/`):
 
 ## 16. Testing
 
-- Backend: **114/114 pytest tests passed** (`py -m pytest backend/tests`), covering normalization, three-source aggregation/dedup/provenance, freshness, provider isolation, auth/rate-limit/error paths, API/SSE contracts, MapLibre migration invariants, and secret-leakage assertions.
+- Backend tests cover normalization, three-source aggregation/dedup/provenance, freshness, provider isolation, auth/rate-limit/error paths, API/SSE contracts, MapLibre migration invariants, secret-leakage assertions, and database startup initialization (`py -m pytest backend/tests`).
 - Frontend: production build passes (`npm run build`, Vite).
 
-## 17. Security
+## 17. Deploying on Render
+
+The root `render.yaml` defines the static frontend, Dockerized FastAPI service, and a managed PostgreSQL database. To deploy:
+
+1. Push this repository and the `render.yaml` changes to the GitHub `main` branch.
+2. In Render, choose **New → Blueprint**, connect this repository, and approve the listed resources. The PostgreSQL instance uses Render's smallest paid plan; review current pricing before confirming. The API uses Render's free plan and may sleep when idle.
+3. If Render assigns different service URLs, update `VITE_API_BASE_URL` on the frontend and `CORS_ORIGINS` on the API to match the actual URLs, then redeploy.
+4. Optionally add `AISSTREAM_API_KEY`, `OPENWATERS_API_KEY`, and `VESSELAPI_API_KEY` to the API's environment in Render. Do not put these in frontend variables.
+
+The API generates the current ORM tables at startup. Verify the deployment at `/api/v1/health` and `/api/v1/health/db` on the API URL. Never add production secrets to this repository.
+
+## 18. Security
 
 - AIS provider keys live only in server environment/`.env`; the browser never sees them (no `VITE_*` provider keys; production-bundle scanned).
 - `.env` is git-ignored; `.env.example` holds placeholders only.
 - No credentials, tokens, private keys, or secret values in code, history, README, or tracked data (audited across all Git blobs).
 - Multi-GB raw datasets are excluded from version control.
 
-## 18. Limitations
+## 19. Limitations
 
 - Live AIS coverage depends on provider coverage and receiving-station geometry; sparse regions honestly report no-data states.
 - Environmental datasets have different temporal resolutions (GFW daily, CMEMS monthly, NOAA SST historical ending 2023-12-31).
@@ -234,7 +245,7 @@ Base prefix `/api/v1` (all verified in `backend/app/api/v1/`):
 - Large raw datasets and model binaries are not stored in GitHub; a fresh clone reproduces inference via the bundled prediction artifacts and documented pipelines.
 - VesselAPI polling is quota-limited (round-robin regional boxes, quota-floor hold).
 
-## 19. Future Scope
+## 20. Future Scope
 
 - Improved temporal forecasting (sequence models per port)
 - Explainable AI (per-prediction attributions)
@@ -242,14 +253,14 @@ Base prefix `/api/v1` (all verified in `backend/app/api/v1/`):
 - More environmental features and additional maritime data sources
 - Improved port-specific modelling
 
-## 20. Team Members
+## 21. Team Members
 
 - Member 1 — Data Engineering, Preprocessing & Feature Engineering
 - Member 2 — Next-Day Traffic Prediction
 - Member 3 — Next-Day Congestion Prediction & Model Evaluation
 - Member 4 — ML Deployment, AIS Integration & Maritime Dashboard
 
-## 21. Academic Context
+## 22. Academic Context
 
 Developed as an academic Data Warehousing and Data Mining / Machine Learning project. Not a commercial production deployment.
 
