@@ -1,0 +1,24 @@
+"$schema" = "https://open-api.netlify.com/netlify.schema.json"
+
+# Netlify hosts the React frontend only. Building from `frontend` also keeps the
+# backend's Python/ML requirements out of the build; the API is hosted separately.
+[build]
+  base = "frontend"
+  # Install explicitly: dependencies in `frontend` are not preinstalled in every
+  # build environment, and Vite is a dev dependency.
+  command = "npm ci --include=dev && npm run build"
+  publish = "dist"
+  environment = { NODE_VERSION = "22" }
+
+# Same-origin proxy to the FastAPI backend (mirrors frontend/nginx.conf.template).
+[[redirects]]
+  from = "/api/*"
+  to = "https://sagardrishti-api-production.up.railway.app/api/:splat"
+  status = 200
+  force = true
+
+# React Router fallback.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
